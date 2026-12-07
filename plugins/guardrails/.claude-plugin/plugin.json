@@ -1,0 +1,9 @@
+{
+  "name": "guardrails",
+  "version": "1.0.0",
+  "description": "The team's definition of good, enforced by hooks: a deterministic gate, an edit guard and a quick check after every edit.",
+  "author": {
+    "name": "William Fawcett"
+  },
+  "keywords": ["guardrails", "hooks", "gate", "quality"]
+}

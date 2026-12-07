@@ -1,0 +1,11 @@
+{
+  "name": "engineering-build",
+  "description": "Build a technical spec with red/green TDD. A Node driver owns every gate, an implementer agent writes code, a challenger agent checks minimalism and spec adherence, and a script opens a draft PR and waits for CI.",
+  "version": "1.0.0",
+  "author": {
+    "name": "William Fawcett"
+  },
+  "dependencies": [
+    "guardrails"
+  ]
+}
