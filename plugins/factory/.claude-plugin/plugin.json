@@ -1,8 +1,14 @@
 {
   "name": "factory",
-  "description": "CHG software-factory pipeline: Plan -> Design -> Build -> Test -> Deploy -> Maintain, driven by Claude Code skills and subagents.",
-  "version": "0.1.0",
+  "description": "Turns a Jira spec into a reviewed PR with little human attention. A GitHub Project board holds the state; nine commands (import, refine, approve, implement, review, merge, validate, audit, install) move a card. Scripts do every board write; AI runs only where judgment is needed.",
+  "version": "1.0.0",
   "author": {
     "name": "William Fawcett"
-  }
+  },
+  "dependencies": [
+    "engineering-design",
+    "engineering-build",
+    "guardrails",
+    "atlassian-worker"
+  ]
 }

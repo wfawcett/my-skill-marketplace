@@ -14,15 +14,6 @@
       }
     },
     {
-      "name": "factory",
-      "source": "./plugins/factory",
-      "description": "CHG software-factory pipeline: Plan -> Design -> Build -> Test -> Deploy -> Maintain, driven by Claude Code skills and subagents.",
-      "version": "0.1.0",
-      "author": {
-        "name": "William Fawcett"
-      }
-    },
-    {
       "name": "precompact-handoff",
       "source": "./plugins/precompact-handoff",
       "description": "Structured compaction handoff docs: summarizes the transcript via a child `claude -p` call before compaction and reinjects it at the next session start.",
@@ -36,6 +27,42 @@
       "source": "./plugins/hello-mcp",
       "description": "Minimal example MCP server teaching the JSON-RPC stdio handshake from scratch.",
       "version": "0.1.0",
+      "author": {
+        "name": "William Fawcett"
+      }
+    },
+    {
+      "name": "factory",
+      "source": "./plugins/factory",
+      "description": "Turns a product spec into a quality PR from a GitHub Project board: import, refine, approve, implement, review, merge, validate, audit.",
+      "version": "1.0.0",
+      "author": {
+        "name": "William Fawcett"
+      }
+    },
+    {
+      "name": "engineering-build",
+      "source": "./plugins/engineering-build",
+      "description": "Red/green TDD build from a spec: driver script, implementer and challenger agents, AC trace, draft PR.",
+      "version": "1.0.0",
+      "author": {
+        "name": "William Fawcett"
+      }
+    },
+    {
+      "name": "guardrails",
+      "source": "./plugins/guardrails",
+      "description": "Defines and enforces \"good\": gate runner, guard and post-edit hooks, install, headless profile.",
+      "version": "1.0.0",
+      "author": {
+        "name": "William Fawcett"
+      }
+    },
+    {
+      "name": "engineering-kit",
+      "source": "./plugins/engineering-kit",
+      "description": "Bundle: installs engineering-build and guardrails.",
+      "version": "1.0.0",
       "author": {
         "name": "William Fawcett"
       }
