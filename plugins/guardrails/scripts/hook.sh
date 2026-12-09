@@ -22,9 +22,16 @@ if [ "$event" = "PostToolUse" ]; then
   file=$(field '.tool_input.file_path' file_path)
   [ -n "$file" ] || exit 0
   root=${CLAUDE_PROJECT_DIR:-$(git -C "$(dirname "$file")" rev-parse --show-toplevel 2>/dev/null)}
-  quick="$root/scripts/validate-quick.sh"
-  [ -x "$quick" ] || exit 0
-  if ! out=$("$quick" --touched "$file" 2>&1); then
+  [ -n "$root" ] || exit 0
+  case "$file" in */node_modules/*) exit 0 ;; "$root"/*) ;; *) exit 0 ;; esac
+  if grep -q '"validate-quick"' "$root/package.json" 2>/dev/null; then
+    run=(npm run --silent validate-quick -- --touched "$file")
+  elif [ -x "$root/scripts/validate-quick.sh" ]; then
+    run=(scripts/validate-quick.sh --touched "$file")
+  else
+    exit 0
+  fi
+  if ! out=$(cd "$root" && "${run[@]}" 2>&1); then
     printf 'validate-quick failed for %s:\n%s\n' "$file" "$out" >&2
     exit 2
   fi
