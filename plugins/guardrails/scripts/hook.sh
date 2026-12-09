@@ -20,8 +20,11 @@ event=$(field '.hook_event_name' hook_event_name)
 
 if [ "$event" = "PostToolUse" ]; then
   file=$(field '.tool_input.file_path' file_path)
-  [ -n "$file" ] && [ -x scripts/validate-quick.sh ] || exit 0
-  if ! out=$(scripts/validate-quick.sh --touched "$file" 2>&1); then
+  [ -n "$file" ] || exit 0
+  root=${CLAUDE_PROJECT_DIR:-$(git -C "$(dirname "$file")" rev-parse --show-toplevel 2>/dev/null)}
+  quick="$root/scripts/validate-quick.sh"
+  [ -x "$quick" ] || exit 0
+  if ! out=$("$quick" --touched "$file" 2>&1); then
     printf 'validate-quick failed for %s:\n%s\n' "$file" "$out" >&2
     exit 2
   fi

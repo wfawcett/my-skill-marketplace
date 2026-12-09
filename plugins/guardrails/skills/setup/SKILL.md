@@ -19,9 +19,12 @@ Target files:
 
 Every generated script is short plain bash, starts with `#!/usr/bin/env bash`, has a comment header naming its tier, and uses `set -euo pipefail`.
 
-- quick: fast, free, deterministic. Lint and format check on touched files only. Accepts `--touched <files...>`. With no arguments it uses the staged and modified files.
-- medium: free and deterministic, may be slower. Runs quick on staged files, then typecheck, then unit tests for changed files.
-- full: everything. Runs medium, then the full test run with coverage, the dependency audit, gitleaks on the whole tree, and a code review. If gitleaks is not installed, skip it with a visible warning. The review is `claude -p "/code-review"` on the diff against the default branch. It is the only non-deterministic step and is allowed in full only. If `claude` is not on PATH, skip it with a visible message.
+Every script starts with `cd "$(dirname "$0")/.."` so it works from any cwd. Never use `git rev-parse --show-toplevel` for this, because it resolves from the caller's cwd.
+
+- quick: fast, free, deterministic. Lint and format check on touched files only. Accepts `--touched <files...>`, as absolute or repo-relative paths; convert absolute ones to repo-relative after the `cd`. With no arguments it uses the staged and modified files.
+- medium: free and deterministic, may be slower. Runs quick on staged files, then typecheck, then unit tests, both scoped to the projects that contain the staged files. In an Nx repo use `nx affected -t <target> --files=<staged files, comma separated>`, not `--uncommitted`. Equivalent scoping in other tools is fine. With nothing staged, print that and skip typecheck and tests.
+- full: everything. Runs every step even if an earlier one fails: medium, full test run with coverage, dependency audit, gitleaks on the whole tree, and a code review. Collect failures, print a summary block at the end listing each step as ok, FAILED or SKIPPED, and exit 1 if any failed. If gitleaks is not installed, skip it with a visible warning. The review is `claude -p "/code-review"` on the diff against the default branch. It is the only non-deterministic step and is allowed in full only. If `claude` is not on PATH, skip it with a visible message.
+- Audit in full: on a brownfield repo that already has findings, warn only. Print the vulnerability count and do not fail. Put this in one visible line near the top of validate-full.sh, `AUDIT_FAILS=0  # set to 1 to make the audit fail this script`, and say so in the plan warnings.
 
 ## Flow
 
@@ -36,6 +39,8 @@ Interview briefly: language, test runner, monorepo or not. Pick the strong defau
 ### c. Brownfield
 
 Read what the repo already uses: eslint, prettier or biome config, tsconfig strictness, the unit test runner config, coverage thresholds, and the scripts in package.json, Makefile or similar. Do not read CI. Wire the validate scripts to the commands the repo already runs. Do not impose a new toolchain.
+
+Run `node --version` and compare it with the `engines` field of the root package.json (and of dependencies when `npm ci` reports it). If it does not satisfy them, print one warning line, because `npm ci` will fail. Warn only.
 
 Then warn where the repo is weak against `standards.md`. Each warning cites the file and the setting, for example `tsconfig.json: "strict": false`. Warnings do not block setup.
 
