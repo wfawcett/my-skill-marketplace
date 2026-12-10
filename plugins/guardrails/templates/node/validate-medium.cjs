@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* eslint-disable no-console */
 // Tier: medium. Free and deterministic, may be slower. Quick on changed files, then typecheck and unit tests.
 // Usage: node scripts/validate-medium.cjs [--since <base>]
 //   No flag: uses the staged files (commit time). --since <base>: uses the files changed from <base> to HEAD (push time).
@@ -14,12 +13,14 @@ const TEST = "npx --no-install nx affected -t test --files={csv}"; // CONFIG
 const TEST_NOTE = ""; // CONFIG  e.g. "no per-file test mechanism found, running the whole suite"
 // ---- end CONFIG ----
 
+const log = (msg) => process.stdout.write(`${msg}\n`);
+const logError = (msg) => process.stderr.write(`${msg}\n`);
 const root = resolve(__dirname, "..");
 const args = process.argv.slice(2);
 const at = args.indexOf("--since");
 const since = at === -1 ? null : args[at + 1];
 if (at !== -1 && !since) {
-  console.error("--since needs a base, for example --since origin/main");
+  logError("--since needs a base, for example --since origin/main");
   process.exit(1);
 }
 
@@ -28,13 +29,13 @@ const diffArgs = since
   : ["diff", "--cached", "--name-only", "--diff-filter=ACMR"];
 const diff = spawnSync("git", diffArgs, { cwd: root, encoding: "utf8" });
 if (diff.status !== 0) {
-  console.error(`medium: git ${diffArgs.join(" ")} failed: ${diff.stderr}`);
+  logError(`medium: git ${diffArgs.join(" ")} failed: ${diff.stderr}`);
   process.exit(1);
 }
 const changed = diff.stdout.split("\n").filter(Boolean);
 
 if (changed.length === 0) {
-  console.log(
+  log(
     since
       ? `medium: no changed files since ${since}, nothing to check`
       : "medium: nothing staged, skipping quick, typecheck and tests",
@@ -50,7 +51,7 @@ const fill = (cmd) =>
 const run = (cmd) =>
   spawnSync(cmd, { cwd: root, shell: true, stdio: "inherit" }).status === 0;
 
-console.log("medium: quick");
+log("medium: quick");
 const quick = spawnSync(
   process.execPath,
   [resolve(root, "scripts/validate-quick.cjs"), "--touched", ...changed],
@@ -61,26 +62,26 @@ if (quick.status !== 0) {
 }
 
 if (TYPECHECK) {
-  console.log("medium: typecheck");
+  log("medium: typecheck");
   if (!run(fill(TYPECHECK))) {
     process.exit(1);
   }
 } else {
-  console.log(
+  log(
     "medium: typecheck SKIPPED (TYPECHECK is null in scripts/validate-medium.cjs)",
   );
 }
 if (TEST) {
-  console.log("medium: unit tests");
+  log("medium: unit tests");
   if (TEST_NOTE) {
-    console.log(`note: ${TEST_NOTE}`);
+    log(`note: ${TEST_NOTE}`);
   }
   if (!run(fill(TEST))) {
     process.exit(1);
   }
 } else {
-  console.log(
+  log(
     "medium: unit tests SKIPPED (TEST is null in scripts/validate-medium.cjs)",
   );
 }
-console.log("medium: ok");
+log("medium: ok");
