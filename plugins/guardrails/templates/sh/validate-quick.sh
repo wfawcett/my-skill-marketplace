@@ -7,6 +7,7 @@ set -euo pipefail
 # ---- CONFIG: setup replaces only the values on the lines marked CONFIG. Empty skips a check. ----
 FORMAT_CMD=""  # CONFIG  e.g. "gofmt -l"; touched files are appended
 LINT_CMD=""    # CONFIG  e.g. "golangci-lint run"; touched files are appended
+PACKAGE_FILE="package.json"  # CONFIG  marks a package root, e.g. "go.mod"; lint runs once per package
 # ---- end CONFIG ----
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -35,14 +36,33 @@ if [ ${#files[@]} -eq 0 ]; then
   exit 0
 fi
 
+failed=0
 if [ -n "$FORMAT_CMD" ]; then
   echo "quick: format"
   # shellcheck disable=SC2086
-  $FORMAT_CMD "${files[@]}"
+  $FORMAT_CMD "${files[@]}" || failed=1
 fi
+
+# Lint runs once per package: from the nearest PACKAGE_FILE directory, with paths
+# relative to it. Files with no PACKAGE_FILE above them run from the root.
+package_dir() {
+  local d
+  d="$(dirname "$1")"
+  while [ "$d" != "." ] && [ ! -f "$d/$PACKAGE_FILE" ]; do d="$(dirname "$d")"; done
+  echo "$d"
+}
 if [ -n "$LINT_CMD" ]; then
-  echo "quick: lint"
-  # shellcheck disable=SC2086
-  $LINT_CMD "${files[@]}"
+  dirs=()
+  for f in "${files[@]}"; do dirs+=("$(package_dir "$f")"); done
+  while IFS= read -r d; do
+    group=()
+    for f in "${files[@]}"; do
+      if [ "$(package_dir "$f")" = "$d" ]; then group+=("${f#"$d"/}"); fi
+    done
+    echo "quick: lint in $d"
+    # shellcheck disable=SC2086
+    (cd "$d" && $LINT_CMD "${group[@]}") || failed=1
+  done < <(printf '%s\n' "${dirs[@]}" | sort -u)
 fi
+if [ "$failed" = 1 ]; then exit 1; fi
 echo "quick: ok"
