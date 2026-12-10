@@ -14,9 +14,13 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 abs=()
 if [ "${1:-}" = "--touched" ]; then
   shift
+  if [ $# -eq 0 ]; then echo "no files given"; exit 1; fi
+  missing=0
   for f in "$@"; do
+    if [ ! -f "$f" ]; then echo "touched file not found: $f" >&2; missing=1; fi
     case "$f" in /*) abs+=("$f") ;; *) abs+=("$PWD/$f") ;; esac
   done
+  if [ "$missing" = 1 ]; then exit 1; fi
   cd "$ROOT"
 else
   cd "$ROOT"

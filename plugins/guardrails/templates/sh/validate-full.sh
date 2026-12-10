@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.." || exit 1
 COVERAGE_CMD=""            # CONFIG  e.g. "go test ./... -cover"; empty means SKIPPED with a warning
 AUDIT_CMD=""               # CONFIG  e.g. "govulncheck ./..."; empty means SKIPPED with a warning
 AUDIT_FAILS=0              # CONFIG  1 makes the audit fail this script
-DEFAULT_BASE="origin/main" # CONFIG  used when origin/HEAD is not set
+DEFAULT_BASE="origin/main" # CONFIG  used only when origin/HEAD is not set
 # ---- end CONFIG ----
 
 names=()
@@ -21,7 +21,18 @@ step() {
 }
 skip() { echo "WARNING: $2"; record "$1" SKIPPED; }
 
-step medium scripts/validate-medium.sh
+base="$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || echo "$DEFAULT_BASE")"
+echo "full: comparing against $base"
+
+# Medium runs on the commits being pushed. Its own SKIPPED lines show up in the summary.
+echo "== medium"
+tmp="$(mktemp)"
+if scripts/validate-medium.sh --since "$base" | tee "$tmp"; then record medium ok; else record medium FAILED; fi
+while IFS= read -r line; do
+  name="${line#medium: }"
+  record "${name%% SKIPPED*}" SKIPPED
+done < <(grep -E '^medium: .* SKIPPED' "$tmp" || true)
+rm -f "$tmp"
 
 if [ -n "$COVERAGE_CMD" ]; then step coverage "$COVERAGE_CMD"; else skip coverage "no coverage command configured"; fi
 
@@ -43,7 +54,6 @@ fi
 
 if command -v claude >/dev/null 2>&1; then
   echo "== review"
-  base="$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || echo "$DEFAULT_BASE")"
   if git diff "$base...HEAD" | claude -p "/code-review"; then record review ok; else record review FAILED; fi
 else
   skip review "claude not on PATH, skipping code review"

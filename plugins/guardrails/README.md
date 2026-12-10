@@ -13,12 +13,13 @@ Then run `/guardrails:setup` inside the repo. It shows one plan, asks one questi
 
 ## What gets written
 
-- `scripts/validate-quick`, `validate-medium`, `validate-full`: `.mjs` for Node repos, `.sh` otherwise.
+- `scripts/validate-quick`, `validate-medium`, `validate-full`: `.cjs` for Node repos, `.sh` otherwise.
   - quick: format and lint on touched files.
   - medium: quick on staged files, typecheck and unit tests scoped to them. Runs on commit.
-  - full: medium, coverage, audit, gitleaks, and `claude -p "/code-review"`. Runs on push. Every step runs and a summary prints.
-- `.githooks/pre-commit` and `.githooks/pre-push`, plus `git config core.hooksPath .githooks`.
-- For Node repos, `validate-*` and `prepare` scripts in package.json, so other clones activate the hooks on `npm install`.
+  - full: medium on the commits being pushed, coverage, audit, gitleaks, and `claude -p "/code-review"`. Runs on push. Every step runs and a summary prints. A skipped step shows as SKIPPED.
+- For Node repos, `validate-*` scripts in package.json.
+- With no hook manager: `.githooks/pre-commit` and `.githooks/pre-push`, a `prepare` script, and `git config core.hooksPath .githooks`.
+- With husky, lefthook or an existing `core.hooksPath`: none of that. Setup prints the lines to add to your existing hooks.
 
 The plugin also installs two hooks. After a file edit it runs the repo's quick script on that file. Before a Bash call it blocks `git commit` or `git push` that uses `--no-verify`.
 
