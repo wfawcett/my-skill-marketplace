@@ -26,25 +26,30 @@ Both: hooks are two lines (`#!/bin/sh`, then the command). Run `git config core.
 
 Copy the template. Change only the values on lines marked `CONFIG` (`// CONFIG` or `# CONFIG`), using the repo's real commands. Do not change anything else in the body. Keep the header comment. Leave every unused value at its template default, or null or empty to skip that check.
 
-What goes in the values:
-
 - quick: the repo's format check and lint commands, ending where the template appends the files.
 - medium: typecheck and unit test commands scoped to staged files. Use `nx affected -t <target> --files={csv}` if nx is present, else the test runner's related-files mode (for example `vitest related --run {files}` or `jest --findRelatedTests {files}`), else the whole-suite command plus a `TEST_NOTE` saying so.
-- full: the repo's `test:coverage` script or equivalent as the coverage command, or null if none exists. Leave the audit warn-only (`AUDIT_FAILS` false or 0) and set `DEFAULT_BASE` from the repo's default branch.
+- full, COVERAGE, chosen in this order: (1) a `test:coverage` or `coverage` script in package.json, so `npm run test:coverage`; else (2) if the test runner config enforces coverage (vitest `coverage.enabled: true` plus `thresholds`, jest `collectCoverage` plus `coverageThreshold`), use `npm test` and cite the config file and line in the plan; else (3) leave it empty and WARN that full will SKIP coverage. Never claim coverage is enforced without citing the config.
+- full, the rest: leave the audit warn-only and set `DEFAULT_BASE` from the repo's default branch.
 
 ## Flow
 
 1. Detect. Language as above. Greenfield (no lint, test or coverage config) or brownfield. Monorepo if there are workspaces, `nx.json` or several manifests.
 2. Read the repo's real standards: eslint, prettier or biome config, tsconfig strictness, test runner config, coverage thresholds, existing scripts. Ignore CI. Do not impose a new toolchain on a brownfield repo. A greenfield repo gets the strong defaults from `standards.md` after a brief interview (test runner, monorepo or not).
-3. Check the Node version. Compare `node --version` with `.nvmrc`, `.node-version`, package.json `engines` and `volta`. If it does not satisfy them, WARN in the plan that `npm ci` and the scripts may fail. Never switch Node for the team.
-4. Check `git status`. If the working tree is dirty, WARN in the plan, because setup edits package.json.
+3. Check Node. Take the pinned major from `.nvmrc` (resolve `lts/*` with `nvm ls-remote --lts`, or say "cannot resolve" and use `engines`), `.node-version`, `volta` and `engines`. WARN in the plan whenever the running major from `node --version` differs from the pinned major, even if `engines` is satisfied. Example: `engines >=24` passed on Node 25.6.0, then `npm install` failed with EBADENGINE. Never switch Node for the team. Tell them to run `nvm use` (or their equivalent) first.
+4. Check `git status`. If the working tree is dirty, WARN in the plan, because setup edits package.json. Check `git config core.hooksPath`. If it is already set, even stale (for example `.husky/_` pointing at a missing folder), show the old value in the plan and say the setting is shared by every worktree of the repo.
 5. Warn where the repo is weak against `standards.md`, citing the file and the setting, for example `tsconfig.json: "strict": false`. Warnings never block setup. Also warn that the audit is warn-only by default, and name the one line to flip.
-6. Show ONE plan: every file to write or change, with the values chosen for each CONFIG line, and the warnings. Ask one consent question.
+6. Show ONE plan: every file to write or change, the value chosen for each CONFIG line, and the warnings. Ask one consent question.
    - Never overwrite an existing validate script or an existing package.json script (`validate-*`, or `prepare`) without showing a diff and getting a yes. Merge new package.json keys into the existing ones.
    - If the invoking prompt says to auto-approve (a headless trial), treat consent as given, still print the plan, and leave existing files alone rather than overwriting them.
 7. Write the files, `chmod +x` any `.sh` scripts and the hooks, run `git config core.hooksPath .githooks`.
-8. Run the quick script once on one existing source file (`npm run validate-quick -- --touched <file>`, or the `.sh` script) and report the exit code and the decisive output lines. Do not commit anything.
+8. Fix the generated files only. Run the repo's own formatter and linter with fix on just those files (`prettier --write`, `eslint --fix`, or the biome equivalent). Report whether anything changed.
+9. Verify, and report each check separately with its own exit code:
+   - (a) quick on package.json: `npm run validate-quick -- --touched package.json`.
+   - (b) quick on one real source file chosen from the repo, so lint and format both run.
+   - (c) medium with nothing staged. Expect the "nothing staged" message.
+   - (d) one line: full not run, it is expensive.
+   If a step fails, say whether it looks environmental (missing node_modules, wrong Node, missing generated files) or a script problem, and give the team the exact command to fix it. If there is no `node_modules`, for example in a fresh git worktree, say "run npm install here first". Do not commit anything.
 
 ## Final summary
 
-End with a short summary: files written, warnings, the quick result, and this sentence: the team owns these files, edit them freely.
+End with a short summary: files written, warnings, the check results, and this sentence: the team owns these files, edit them freely.

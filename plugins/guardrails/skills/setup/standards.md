@@ -11,8 +11,8 @@ The setup skill measures a repo against this list. Each item is a bar, not a too
 5. Secrets are scanned. A scanner such as gitleaks covers the whole tree.
 6. Dependencies are audited. A known-vulnerability check runs on the lockfile.
 7. A formatter is present and checked, so style is never a review topic.
-8. The Node version is pinned (`.nvmrc`, `.node-version`, `engines` or `volta`) and the running Node satisfies it.
-9. Coverage runs from one script (`test:coverage` or equivalent), so the full tier can call it.
+8. The Node major is pinned (`.nvmrc`, `.node-version`, `volta`, or an exact `engines` major) and the running Node has the same major. A loose range such as `engines >=24` is weak: it passed on Node 25 while a dependency rejected it.
+9. Coverage is enforced by one command. Either a `test:coverage` or `coverage` script, or a test runner config that enables coverage with thresholds. A claim that coverage is enforced must cite the file and line.
 
 ## Weak signs to warn on
 
