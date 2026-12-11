@@ -2,6 +2,8 @@
 
 Fast checks that run while an agent edits, and on commit and push, from scripts your team owns.
 
+Setup writes the three validate scripts and the package.json entries only. It never installs or edits git hooks. Your team adds `npm run validate-medium` to pre-commit and `npm run validate-full` to pre-push in its own hook manager (husky is the org default, 174 of 279 JS/TS repos). Until you do, no commit or push gate runs. The edit-time Claude hook runs quick after each edit regardless.
+
 ## Install
 
 ```

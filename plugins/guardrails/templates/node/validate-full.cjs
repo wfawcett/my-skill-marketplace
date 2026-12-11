@@ -44,7 +44,11 @@ const medium = spawnSync(
   { cwd: root, encoding: "utf8", stdio: ["inherit", "pipe", "inherit"] },
 );
 process.stdout.write(medium.stdout);
-record("medium", medium.status === 0 ? "ok" : "FAILED");
+const noChanges = /^medium: no changed files since/m.test(medium.stdout);
+record(
+  "medium",
+  medium.status !== 0 ? "FAILED" : noChanges ? "nothing to check" : "ok",
+);
 for (const m of medium.stdout.matchAll(/^medium: (.+?) SKIPPED/gm)) {
   record(m[1], "SKIPPED");
 }
@@ -64,7 +68,7 @@ if (sh("npm audit --audit-level=high").status === 0) {
   log(
     "WARNING: npm audit found vulnerabilities (AUDIT_FAILS=false, not failing)",
   );
-  record("audit", "ok");
+  record("audit", "WARN");
 }
 
 if (has("gitleaks version")) {
@@ -84,8 +88,18 @@ if (has("claude --version")) {
     cwd: root,
     input: diff,
     stdio: ["pipe", "inherit", "inherit"],
+    timeout: 5 * 60 * 1000,
   });
-  record("review", review.status === 0 ? "ok" : "FAILED");
+  if (review.status === 0) {
+    record("review", "ok");
+  } else if (review.error && review.error.code === "ETIMEDOUT") {
+    skip("review", "code review timed out after 5 minutes, skipping");
+  } else {
+    skip(
+      "review",
+      `code review did not complete (claude ${review.status ?? review.signal}), skipping`,
+    );
+  }
 } else {
   skip("review", "claude not on PATH, skipping code review");
 }

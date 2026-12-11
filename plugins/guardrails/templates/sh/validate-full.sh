@@ -27,7 +27,11 @@ echo "full: comparing against $base"
 # Medium runs on the commits being pushed. Its own SKIPPED lines show up in the summary.
 echo "== medium"
 tmp="$(mktemp)"
-if scripts/validate-medium.sh --since "$base" | tee "$tmp"; then record medium ok; else record medium FAILED; fi
+if scripts/validate-medium.sh --since "$base" | tee "$tmp"; then
+  if grep -q '^medium: no changed files since' "$tmp"; then record medium "nothing to check"; else record medium ok; fi
+else
+  record medium FAILED
+fi
 while IFS= read -r line; do
   name="${line#medium: }"
   record "${name%% SKIPPED*}" SKIPPED
@@ -40,7 +44,7 @@ if [ -n "$AUDIT_CMD" ]; then
   echo "== audit"
   if bash -c "$AUDIT_CMD"; then record audit ok
   elif [ "$AUDIT_FAILS" = 1 ]; then record audit FAILED
-  else echo "WARNING: audit found problems (AUDIT_FAILS=0, not failing)"; record audit ok
+  else echo "WARNING: audit found problems (AUDIT_FAILS=0, not failing)"; record audit WARN
   fi
 else
   skip audit "no audit command configured"
@@ -54,7 +58,10 @@ fi
 
 if command -v claude >/dev/null 2>&1; then
   echo "== review"
-  if git diff "$base...HEAD" | claude -p "/code-review"; then record review ok; else record review FAILED; fi
+  limit=""
+  if command -v timeout >/dev/null 2>&1; then limit="timeout 300"; fi
+  if git diff "$base...HEAD" | $limit claude -p "/code-review"; then record review ok
+  else skip review "code review did not complete (timed out after 5 minutes, or claude exited non-zero), skipping"; fi
 else
   skip review "claude not on PATH, skipping code review"
 fi

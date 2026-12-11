@@ -35,7 +35,7 @@
       "name": "guardrails",
       "source": "./plugins/guardrails",
       "description": "Minimal guardrails: validate scripts, git hooks, and agent hooks that run quick checks after edits and block --no-verify.",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "author": {
         "name": "William Fawcett"
       }
