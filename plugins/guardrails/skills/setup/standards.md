@@ -29,6 +29,8 @@ Cite the file and the setting in each warning.
 
 ## Per-language examples of strong
 
+TypeScript is wired by the Node templates. The Python, Go and other-language lists below are target tools, not defaults to wire. Setup wires a tool only if it is already installed, and lists the rest as "add these when you install them".
+
 TypeScript
 - Lint: ESLint (or Biome) with the recommended-type-checked rules at "error".
 - Types: `"strict": true` in tsconfig.json, checked with `tsc --noEmit`.
@@ -50,4 +52,4 @@ Go
 
 ## Greenfield defaults
 
-When the repo has no lint, test, or coverage config, interview briefly (language, test runner preference, monorepo or not), then use the strong example for that language above.
+When the repo has no lint, test, or coverage config, interview briefly (language, test runner preference, monorepo or not), then use the strong example for that language above. For a non-Node language, that list is the target to name in the plan, not something setup installs.

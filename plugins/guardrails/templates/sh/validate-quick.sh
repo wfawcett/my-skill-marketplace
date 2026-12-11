@@ -45,6 +45,8 @@ if [ -n "$FORMAT_CMD" ]; then
   echo "quick: format"
   # shellcheck disable=SC2086
   $FORMAT_CMD "${files[@]}" || failed=1
+else
+  echo "quick: format SKIPPED (FORMAT_CMD is empty in scripts/validate-quick.sh)"
 fi
 
 # Lint runs once per package: from the nearest PACKAGE_FILE directory, with paths
@@ -67,6 +69,8 @@ if [ -n "$LINT_CMD" ]; then
     # shellcheck disable=SC2086
     (cd "$d" && $LINT_CMD "${group[@]}") || failed=1
   done < <(printf '%s\n' "${dirs[@]}" | sort -u)
+else
+  echo "quick: lint SKIPPED (LINT_CMD is empty in scripts/validate-quick.sh)"
 fi
 if [ "$failed" = 1 ]; then exit 1; fi
 echo "quick: ok"

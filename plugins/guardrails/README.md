@@ -33,4 +33,4 @@ The scripts come from fixed templates with one config block each. After setup th
 
 - Node (JavaScript and TypeScript): first class.
 - Anything else: a shell fallback you fill in by hand.
-- Java and Python: not yet supported.
+- Java and Python: not yet supported. They get the shell fallback with only the tools already installed.

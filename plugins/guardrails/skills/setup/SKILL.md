@@ -13,7 +13,7 @@ Templates are in `../../templates/` relative to this skill's base directory. Mea
 
 Node repo (a `package.json` exists): `scripts/validate-quick.cjs`, `scripts/validate-medium.cjs` and `scripts/validate-full.cjs` from `templates/node/`, plus package.json scripts `"validate-quick": "node scripts/validate-quick.cjs"` and the same for medium and full.
 
-Any other repo: say the language is not yet first-class, then write `scripts/validate-quick.sh`, `validate-medium.sh` and `validate-full.sh` from `templates/sh/`.
+Any other repo: write `scripts/validate-quick.sh`, `validate-medium.sh` and `validate-full.sh` from `templates/sh/`. In the plan and the summary say plainly that this language is not first-class yet and the scripts are a generic fallback, and name exactly what they check (only the tools wired below) and what they do not check. Fill a CONFIG line with a tool only if `command -v <tool>` succeeds, or for Python only if `python3 -m <module>` works, in which case the CONFIG uses `python3 -m <module>`. Otherwise leave that line empty; the scripts then print SKIPPED with a reason. Never present the tools in `standards.md` (ruff, mypy, pip-audit, pytest-cov and so on) as wired defaults when they are not installed. List them as "add these when you install them".
 
 Setup NEVER writes or changes git config, `core.hooksPath`, the `prepare` script, or any hook file, in any repo.
 
@@ -23,7 +23,9 @@ Setup prints these lines for the team. It does not edit any hook file.
 
 - pre-commit runs `npm run validate-medium`. pre-push runs `npm run validate-full`. Non-Node repos run the `.sh` scripts instead.
 - Husky present (`.husky` directory, or a `husky` dependency): name `.husky/pre-commit` and `.husky/pre-push`, and say to add the line to each. Lefthook present: name the lefthook config file and the `pre-commit` and `pre-push` entries to add. Also list any existing hook commands the team should keep.
-- No hook manager: say plainly that no hook runs until the team adds one, and suggest husky, the org default.
+- No hook manager, Node repo: say plainly that no hook runs until the team adds one, and suggest husky, the org default.
+- No `package.json`: do not suggest husky. Say "add `scripts/validate-medium.sh` to pre-commit and `scripts/validate-full.sh` to pre-push in your own hook mechanism".
+- If `core.hooksPath` is already set (read `.git/config` with the Read tool; never run `git config` for it): say "put the lines in the hooks directory it points to".
 
 ## Filling a template
 
@@ -69,4 +71,6 @@ Print this LAST, as a compact box, so it cannot scroll away:
 - Files written.
 - Files and settings NOT touched: git config and every hook file.
 - Warnings, one line each.
-- What the team must do next, including the hook lines to add. The team owns these files; edit them freely.
+- What the team must do next, including the hook lines to add. Repeat the plan's concrete next step for every check that is missing, one line each, no new standards:
+  - No linter or formatter: name eslint plus prettier (or biome) as examples, and say setup installs nothing.
+  - No coverage gate: the exact command for the detected runner, for example `node --test --experimental-test-coverage --test-coverage-lines=80 test/*.test.js`. The team owns these files; edit them freely.

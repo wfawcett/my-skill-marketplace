@@ -54,7 +54,7 @@ if (files.length === 0) {
 
 const quote = (f) => `'${f.replaceAll("'", `'\\''`)}'`;
 const run = (cmd, list, cwd) =>
-  spawnSync(cmd.replace("{files}", list.map(quote).join(" ")), {
+  spawnSync(cmd.replaceAll("{files}", list.map(quote).join(" ")), {
     cwd,
     shell: true,
     stdio: "inherit",
@@ -82,11 +82,18 @@ let ok = true;
 if (FORMAT) {
   log("quick: format");
   ok = run(FORMAT, files, root) && ok;
+} else {
+  log("quick: format SKIPPED (FORMAT is null in scripts/validate-quick.cjs)");
 }
 if (LINT) {
   for (const [dir, list] of groups) {
     log(`quick: lint in ${relative(root, dir) || "."}`);
     ok = run(LINT, list, dir) && ok;
   }
+} else {
+  log("quick: lint SKIPPED (LINT is null in scripts/validate-quick.cjs)");
+}
+if (ok) {
+  log("quick: ok");
 }
 process.exit(ok ? 0 : 1);

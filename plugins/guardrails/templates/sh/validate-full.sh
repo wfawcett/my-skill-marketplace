@@ -21,13 +21,24 @@ step() {
 }
 skip() { echo "WARNING: $2"; record "$1" SKIPPED; }
 
-base="$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || echo "$DEFAULT_BASE")"
-echo "full: comparing against $base"
+# Base branch: the origin/HEAD target, else DEFAULT_BASE, each only if the ref exists. Else no base.
+base=""
+for ref in "$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || true)" "$DEFAULT_BASE"; do
+  if [ -n "$ref" ] && git rev-parse --verify --quiet "$ref" >/dev/null; then base="$ref"; break; fi
+done
+if [ -n "$base" ]; then
+  echo "full: comparing against $base"
+  medium_args=(--since "$base")
+else
+  echo "full: no base branch found, checking all tracked files"
+  medium_args=(--all)
+fi
 
-# Medium runs on the commits being pushed. Its own SKIPPED lines show up in the summary.
+# Medium runs on the commits being pushed, or on all tracked files when there is no base.
+# Its own SKIPPED lines show up in the summary.
 echo "== medium"
 tmp="$(mktemp)"
-if scripts/validate-medium.sh --since "$base" | tee "$tmp"; then
+if scripts/validate-medium.sh "${medium_args[@]}" | tee "$tmp"; then
   if grep -q '^medium: no changed files since' "$tmp"; then record medium "nothing to check"; else record medium ok; fi
 else
   record medium FAILED
@@ -40,14 +51,18 @@ rm -f "$tmp"
 
 if [ -n "$COVERAGE_CMD" ]; then step coverage "$COVERAGE_CMD"; else skip coverage "no coverage command configured"; fi
 
-if [ -n "$AUDIT_CMD" ]; then
+if [ -z "$AUDIT_CMD" ]; then
+  skip audit "no audit command configured"
+elif ! command -v "${AUDIT_CMD%% *}" >/dev/null 2>&1; then
+  skip audit "audit tool not installed (${AUDIT_CMD%% *})"
+else
   echo "== audit"
-  if bash -c "$AUDIT_CMD"; then record audit ok
+  bash -c "$AUDIT_CMD"; code=$?
+  if [ "$code" = 0 ]; then record audit ok
+  elif [ "$code" = 127 ]; then skip audit "audit tool not installed (${AUDIT_CMD%% *})"
   elif [ "$AUDIT_FAILS" = 1 ]; then record audit FAILED
   else echo "WARNING: audit found problems (AUDIT_FAILS=0, not failing)"; record audit WARN
   fi
-else
-  skip audit "no audit command configured"
 fi
 
 if command -v gitleaks >/dev/null 2>&1; then
@@ -56,12 +71,16 @@ else
   skip gitleaks "gitleaks not installed, skipping secret scan"
 fi
 
-if command -v claude >/dev/null 2>&1; then
+if [ -z "$base" ]; then
+  skip review "no base branch to diff against, skipping code review"
+elif command -v claude >/dev/null 2>&1; then
   echo "== review"
   limit=""
   if command -v timeout >/dev/null 2>&1; then limit="timeout 300"; fi
-  if git diff "$base...HEAD" | $limit claude -p "/code-review"; then record review ok
-  else skip review "code review did not complete (timed out after 5 minutes, or claude exited non-zero), skipping"; fi
+  git diff "$base...HEAD" | $limit claude -p "/code-review"; code=$?
+  if [ "$code" = 0 ]; then record review ok
+  elif [ "$code" = 124 ] && [ -n "$limit" ]; then skip review "code review timed out after 5 minutes, skipping"
+  else skip review "code review did not complete (claude exited $code), skipping"; fi
 else
   skip review "claude not on PATH, skipping code review"
 fi
